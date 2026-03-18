@@ -3,6 +3,7 @@ import { Cart } from "./components/cart";
 import { Header } from "./components/header";
 import { ProductItem } from "./components/product-item";
 // import { products } from "./data";
+import { ProductSkeleton } from "./components/product-skeleton";
 
 import "./styles/app.css";
 
@@ -13,6 +14,10 @@ export function App() {
   const [filterSelected, setFilterSelected] = useState("all");
   const [cart, setCart] = useState([]);
   const [error, setError] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  // const [isOpen, setIsOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [price, setPrice] = useState(0);
 
   const productsFilters =
     filterSelected === "all"
@@ -56,6 +61,70 @@ export function App() {
       localStorage.setItem(CART_KEY, JSON.stringify(newCart));
     }
   }
+  /**
+   * Função de chamada para API
+   */
+  async function getProducts() {
+    try {
+      const response = await fetch("https://dummyjson.com/products");
+      const data = await response.json();
+
+      if (data.products && data.products.length > 0) {
+        const productsFormated = data.products.map((product) => {
+          return {
+            id: product.id,
+            title: product.title,
+            price: product.price,
+            category: product.category,
+            thumbnail: product.thumbnail,
+          };
+        });
+
+        setProducts(productsFormated);
+      }
+    } catch {
+      setError(true);
+    } finally {
+      setIsLoading(false);
+    }
+    // // .then((response) => response.json())
+    // .then((data) => {
+
+    // })
+    // .catch(() => {
+    //   setError(true);
+    //   // console.log(error);
+    // });
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    const body = {
+      title,
+      price,
+    };
+
+    try {
+      const response = await fetch("https://dummyjson.com/products/add", {
+        method: "POST",
+        headers: {
+          "Content-type": "application/json",
+        },
+        body: JSON.stringify(body),
+      });
+
+      if (response.ok) {
+        alert("Produto cadastrado com sucesso!");
+      }
+    } catch {
+      alert("Error! Não foi possivel cadastrar o produto!");
+    }
+  }
+
+  // function handleOpenDialog() {
+  //   document.querySelector("dialog").showModal();
+  // }
 
   /** Recuperando dados do localStorage */
   useEffect(() => {
@@ -77,27 +146,7 @@ export function App() {
     //     price: 250
     //   })
     // })
-    fetch("https://dummyjson.com/products")
-      .then((response) => response.json())
-      .then((data) => {
-        if (data.products && data.products.length > 0) {
-          const productsFormated = data.products.map((product) => {
-            return {
-              id: product.id,
-              title: product.title,
-              price: product.price,
-              category: product.category,
-              thumbnail: product.thumbnail,
-            };
-          });
-
-          setProducts(productsFormated);
-        }
-      })
-      .catch(() => {
-        setError(true);
-        // console.log(error);
-      });
+    getProducts();
   }, []);
 
   return (
@@ -105,7 +154,35 @@ export function App() {
       <div className="content-area">
         <Header />
         <main className="products-section">
-          <h1 className="section-title">Produtos</h1>
+          <div className="d-flex justify-content-between">
+            <h1 className="section-title">Produtos</h1>
+            {/* <button className="btn btn-primary" onChange={handleOpenDialog}>
+              Novo produto
+            </button> */}
+          </div>
+
+          <dialog className="my-dialog" open>
+            <h2>Novo produto</h2>
+
+            <form onSubmit={handleSubmit}>
+              <input
+                onChange={(event) => setTitle(event.target.value)}
+                value={title}
+                type="text"
+                className="form-control"
+                placeholder="Titulo do produto"
+              />
+              <input
+                onChange={(event) => setPrice(+event.target.value)}
+                value={price}
+                type="number"
+                className="form-control"
+                placeholder="Preço"
+              />
+
+              <button className="btn btn-success">Cadastrar</button>
+            </form>
+          </dialog>
 
           <div className="filters">
             <div className="filters-btns">
@@ -156,6 +233,16 @@ export function App() {
           </div>
 
           <div className="products-grid" id="products-list">
+            {isLoading && (
+              <>
+                <ProductSkeleton />
+                <ProductSkeleton />
+                <ProductSkeleton />
+                <ProductSkeleton />
+                <ProductSkeleton />
+                <ProductSkeleton />
+              </>
+            )}
             {productsFilters.map((product) => (
               <ProductItem
                 key={`${product.id}-${product.title}`}
