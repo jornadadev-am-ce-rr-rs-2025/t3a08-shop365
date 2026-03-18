@@ -4,12 +4,15 @@ import { Header } from "./components/header";
 import { ProductItem } from "./components/product-item";
 // import { products } from "./data";
 import { ProductSkeleton } from "./components/product-skeleton";
+import { useFetch } from "./hooks/use-fetch";
 
 import "./styles/app.css";
 
 const CART_KEY = "shop365:cart";
 
 export function App() {
+  const api = useFetch("https://dummyjson.com");
+
   const [products, setProducts] = useState([]);
   const [filterSelected, setFilterSelected] = useState("all");
   const [cart, setCart] = useState([]);
@@ -66,8 +69,9 @@ export function App() {
    */
   async function getProducts() {
     try {
-      const response = await fetch("https://dummyjson.com/products");
-      const data = await response.json();
+      // const response = await fetch("https://dummyjson.com/products");
+      // const data = await response.json();
+      const data = await api.get("/products");
 
       if (data.products && data.products.length > 0) {
         const productsFormated = data.products.map((product) => {
@@ -106,17 +110,19 @@ export function App() {
     };
 
     try {
-      const response = await fetch("https://dummyjson.com/products/add", {
-        method: "POST",
-        headers: {
-          "Content-type": "application/json",
-        },
-        body: JSON.stringify(body),
-      });
-
-      if (response.ok) {
+      const data = await api.post("/products/add", body);
+      // const response = await fetch("https://dummyjson.com/products/add", {
+      //   method: "POST",
+      //   headers: {
+      //     "Content-type": "application/json",
+      //   },
+      //   body: JSON.stringify(body),
+      // });
+      if (data) {
         alert("Produto cadastrado com sucesso!");
       }
+      // if (response.ok) {
+      // }
     } catch {
       alert("Error! Não foi possivel cadastrar o produto!");
     }
@@ -161,7 +167,7 @@ export function App() {
             </button> */}
           </div>
 
-          <dialog className="my-dialog" open>
+          <dialog className="my-dialog">
             <h2>Novo produto</h2>
 
             <form onSubmit={handleSubmit}>
